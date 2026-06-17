@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, CheckCircle2, Clock, DollarSign, FileText, Calendar, AlertCircle, Trash2 } from 'lucide-react';
 import { Button, Card, Tag, Descriptions, Row, Col, Timeline, Progress, Modal, Form, Input, InputNumber, DatePicker, Select, message, Space } from 'antd';
@@ -15,22 +15,16 @@ export default function ContractDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const currentUser = useAppStore((state) => state.currentUser);
-  const getContractById = useAppStore((state) => state.getContractById);
   const updateContract = useAppStore((state) => state.updateContract);
   const addAuditLog = useAppStore((state) => state.addAuditLog);
+  const contract = useAppStore((state) =>
+    id ? state.contracts.find((c) => c.id === parseInt(id)) || null : null
+  );
 
-  const [contract, setContract] = useState<Contract | null>(null);
   const [milestoneModal, setMilestoneModal] = useState(false);
   const [paymentModal, setPaymentModal] = useState(false);
   const [milestoneForm] = Form.useForm();
   const [paymentForm] = Form.useForm();
-
-  useEffect(() => {
-    if (id) {
-      const c = getContractById(parseInt(id));
-      setContract(c || null);
-    }
-  }, [id, getContractById]);
 
   if (!contract) {
     return (
@@ -46,7 +40,7 @@ export default function ContractDetail() {
     );
   }
 
-  const paidAmount = contract.payments.filter((p) => p.status === 'completed').reduce((s, p) => s + p.amount, 0);
+  const paidAmount = contract.payments.filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
   const paymentProgress = contract.amount > 0 ? Math.round((paidAmount / contract.amount) * 100) : 0;
 
   const completedMilestones = contract.milestones.filter((m) => m.status === 'completed').length;
@@ -77,7 +71,6 @@ export default function ContractDetail() {
     message.success('里程碑添加成功');
     setMilestoneModal(false);
     milestoneForm.resetFields();
-    setContract(getContractById(contract.id) || null);
   };
 
   const handleAddPayment = async (values: any) => {
@@ -104,7 +97,6 @@ export default function ContractDetail() {
     message.success('付款节点添加成功');
     setPaymentModal(false);
     paymentForm.resetFields();
-    setContract(getContractById(contract.id) || null);
   };
 
   const handleCompleteMilestone = (milestone: Milestone) => {
@@ -124,7 +116,6 @@ export default function ContractDetail() {
           details: `完成里程碑：${milestone.name}`,
         });
         message.success('里程碑已完成');
-        setContract(getContractById(contract.id) || null);
       },
     });
   };
@@ -135,7 +126,7 @@ export default function ContractDetail() {
       content: `确定支付"${payment.name}"的款项 ${formatCurrency(payment.amount)} 吗？`,
       onOk: async () => {
         const updatedPayments = contract.payments.map((p) =>
-          p.id === payment.id ? { ...p, status: 'completed' as const, paidAt: new Date().toISOString() } : p
+          p.id === payment.id ? { ...p, status: 'paid' as const, paidAt: new Date().toISOString() } : p
         );
         await updateContract(contract.id, { payments: updatedPayments });
         addAuditLog({
@@ -146,7 +137,6 @@ export default function ContractDetail() {
           details: `完成付款：${payment.name}，金额 ${formatCurrency(payment.amount)}`,
         });
         message.success('付款已完成');
-        setContract(getContractById(contract.id) || null);
       },
     });
   };
@@ -313,15 +303,15 @@ export default function ContractDetail() {
                   key={payment.id}
                   className={cn(
                     'p-4 rounded-xl border transition-colors',
-                    payment.status === 'completed' ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'
+                    payment.status === 'paid' ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'
                   )}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <p className="font-medium">{payment.name}</p>
-                        <Tag color={payment.status === 'completed' ? 'green' : 'orange'}>
-                          {payment.status === 'completed' ? '已支付' : '待支付'}
+                        <Tag color={payment.status === 'paid' ? 'green' : 'orange'}>
+                          {payment.status === 'paid' ? '已支付' : '待支付'}
                         </Tag>
                       </div>
                       <p className="text-xl font-bold text-blue-600 mt-1">{formatCurrency(payment.amount)}</p>

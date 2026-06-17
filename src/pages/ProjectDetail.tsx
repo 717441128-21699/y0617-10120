@@ -88,8 +88,8 @@ export default function ProjectDetail() {
     Modal.confirm({
       title: '确认发布',
       content: `确定要发布项目"${project.title}"吗？发布后将进入投标阶段。`,
-      onOk: () => {
-        publishProject(project.id);
+      onOk: async () => {
+        await publishProject(project.id);
         addAuditLog({
           action: 'publish_project',
           module: 'project',
@@ -108,8 +108,8 @@ export default function ProjectDetail() {
       title: '确认截标',
       content: `确定要对项目"${project.title}"进行截标吗？截标后将解锁所有投标文件。`,
       okType: 'danger',
-      onOk: () => {
-        closeBidding(project.id);
+      onOk: async () => {
+        await closeBidding(project.id);
         addAuditLog({
           action: 'close_bidding',
           module: 'project',
@@ -128,8 +128,8 @@ export default function ProjectDetail() {
     Modal.confirm({
       title: '启动评标',
       content: `确定要启动项目"${project.title}"的评标工作吗？评委将可以开始打分。`,
-      onOk: () => {
-        startEvaluation(project.id);
+      onOk: async () => {
+        await startEvaluation(project.id);
         addAuditLog({
           action: 'start_evaluation',
           module: 'project',
@@ -147,8 +147,8 @@ export default function ProjectDetail() {
     Modal.confirm({
       title: '完成评标',
       content: `确定要完成项目"${project.title}"的评标工作吗？`,
-      onOk: () => {
-        completeEvaluation(project.id);
+      onOk: async () => {
+        await completeEvaluation(project.id);
         addAuditLog({
           action: 'complete_evaluation',
           module: 'project',
@@ -158,6 +158,7 @@ export default function ProjectDetail() {
         });
         message.success('评标完成');
         setProject(getProjectById(project.id) || null);
+        setScoreSummary(getScoreSummary(project.id));
       },
     });
   };
@@ -176,8 +177,8 @@ export default function ProjectDetail() {
     Modal.confirm({
       title: '发布结果',
       content: `确定要发布项目"${project.title}"的中标结果吗？中标单位：${winnerSummary.supplierName}，中标金额：${formatCurrency(winnerSummary.price)}。发布后将通知所有投标人。`,
-      onOk: () => {
-        publishResult(project.id, winningBid.id);
+      onOk: async () => {
+        await publishResult(project.id, winningBid.id);
         addAuditLog({
           action: 'publish_result',
           module: 'project',
@@ -202,8 +203,8 @@ export default function ProjectDetail() {
     Modal.confirm({
       title: '创建合同',
       content: `确定为中标供应商"${winnerSummary.supplierName}"创建合同吗？合同金额：${formatCurrency(winnerSummary.price)}`,
-      onOk: () => {
-        createContract({
+      onOk: async () => {
+        await createContract({
           projectId: project.id,
           projectTitle: project.title,
           supplierId: bids.find((b) => b.id === winnerSummary.bidId)?.supplierId || 0,

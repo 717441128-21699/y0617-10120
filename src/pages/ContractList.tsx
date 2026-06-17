@@ -12,20 +12,20 @@ const { Option } = Select;
 export default function ContractList() {
   const navigate = useNavigate();
   const currentUser = useAppStore((state) => state.currentUser);
-  const getContracts = useAppStore((state) => state.getContracts);
+  const contracts = useAppStore((state) => state.contracts);
   const updateContract = useAppStore((state) => state.updateContract);
   const addAuditLog = useAppStore((state) => state.addAuditLog);
 
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
-  const allContracts = getContracts();
-  const contracts = currentUser?.role === 'supplier'
+  const allContracts = contracts;
+  const filteredByUser = currentUser?.role === 'supplier'
     ? allContracts.filter((c) => c.supplierId === currentUser.id)
     : allContracts;
 
   const filteredContracts = useMemo(() => {
-    return contracts.filter((contract) => {
+    return filteredByUser.filter((contract) => {
       if (searchText && !contract.projectTitle.toLowerCase().includes(searchText.toLowerCase()) &&
           !contract.supplierName.toLowerCase().includes(searchText.toLowerCase())) {
         return false;
@@ -35,27 +35,27 @@ export default function ContractList() {
       }
       return true;
     });
-  }, [contracts, searchText, statusFilter]);
+  }, [filteredByUser, searchText, statusFilter]);
 
   const stats = useMemo(() => {
-    const total = contracts.length;
-    const executing = contracts.filter((c) => c.status === 'executing').length;
-    const pending = contracts.filter((c) => c.status === 'pending').length;
-    const completed = contracts.filter((c) => c.status === 'completed').length;
-    const totalAmount = contracts.reduce((sum, c) => sum + c.amount, 0);
-    const paidAmount = contracts.reduce((sum, c) => {
-      return sum + c.payments.filter((p) => p.status === 'completed').reduce((s, p) => s + p.amount, 0);
+    const total = filteredByUser.length;
+    const executing = filteredByUser.filter((c) => c.status === 'executing').length;
+    const pending = filteredByUser.filter((c) => c.status === 'pending').length;
+    const completed = filteredByUser.filter((c) => c.status === 'completed').length;
+    const totalAmount = filteredByUser.reduce((sum, c) => sum + c.amount, 0);
+    const paidAmount = filteredByUser.reduce((sum, c) => {
+      return sum + c.payments.filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
     }, 0);
 
     return { total, executing, pending, completed, totalAmount, paidAmount };
-  }, [contracts]);
+  }, [filteredByUser]);
 
   const handleSignContract = (contract: Contract) => {
     Modal.confirm({
       title: '确认签订合同',
       content: `确定签订与"${contract.supplierName}"关于"${contract.projectTitle}"的合同吗？`,
-      onOk: () => {
-        updateContract(contract.id, { status: 'executing', signedAt: new Date().toISOString() });
+      onOk: async () => {
+        await updateContract(contract.id, { status: 'executing', signedAt: new Date().toISOString() });
         addAuditLog({
           action: 'sign_contract',
           module: 'contract',
@@ -72,8 +72,8 @@ export default function ContractList() {
     Modal.confirm({
       title: '确认完成合同',
       content: `确定完成与"${contract.supplierName}"关于"${contract.projectTitle}"的合同吗？`,
-      onOk: () => {
-        updateContract(contract.id, { status: 'completed', completedAt: new Date().toISOString() });
+      onOk: async () => {
+        await updateContract(contract.id, { status: 'completed', completedAt: new Date().toISOString() });
         addAuditLog({
           action: 'complete_contract',
           module: 'contract',
@@ -120,7 +120,7 @@ export default function ContractList() {
       title: '已支付',
       key: 'paid',
       render: (_, record) => {
-        const paid = record.payments.filter((p) => p.status === 'completed').reduce((s, p) => s + p.amount, 0);
+        const paid = record.payments.filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
         const percentage = record.amount > 0 ? Math.round((paid / record.amount) * 100) : 0;
         return (
           <div>

@@ -94,6 +94,18 @@ export default function App() {
                         <JudgeEvaluation />
                       </ProtectedRoute>
                     } />
+
+                    <Route path="evaluation/:projectId" element={
+                      <ProtectedRoute allowedRoles={["admin", "judge"]}>
+                        <JudgeEvaluation />
+                      </ProtectedRoute>
+                    } />
+
+                    <Route path="evaluation/:projectId/bid/:bidId" element={
+                      <ProtectedRoute allowedRoles={["admin", "judge"]}>
+                        <JudgeEvaluation />
+                      </ProtectedRoute>
+                    } />
                     
                     <Route path="results" element={
                       <ProtectedRoute allowedRoles={["admin", "buyer", "supplier", "judge"]}>

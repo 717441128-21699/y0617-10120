@@ -90,9 +90,9 @@ interface AppState {
   updateUserRole: (userId: number, role: User['role']) => Promise<User | undefined>;
 }
 
-export const useAppStore = create<AppState>()(
-  persist(
-    (set, get) => ({
+const getInitialState = () => {
+  if (typeof window === 'undefined') {
+    return {
       currentUser: null,
       users: mockUsers,
       projects: mockProjects,
@@ -105,6 +105,53 @@ export const useAppStore = create<AppState>()(
       processConfigs: mockProcessConfigs,
       loading: false,
       error: null,
+    };
+  }
+  const stored = localStorage.getItem('bidding-system-storage');
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored);
+      const state = parsed.state || {};
+      return {
+        currentUser: state.currentUser || null,
+        users: state.users || mockUsers,
+        projects: state.projects || mockProjects,
+        bids: state.bids || mockBids,
+        scores: state.scores || mockScores,
+        scoreSummaries: state.scoreSummaries || mockScoreSummaries,
+        contracts: state.contracts || mockContracts,
+        auditLogs: state.auditLogs || mockAuditLogs,
+        notifications: state.notifications || mockNotifications,
+        processConfigs: state.processConfigs || mockProcessConfigs,
+        loading: false,
+        error: null,
+      };
+    } catch (e) {
+      console.error('Failed to parse stored state', e);
+    }
+  }
+  return {
+    currentUser: null,
+    users: mockUsers,
+    projects: mockProjects,
+    bids: mockBids,
+    scores: mockScores,
+    scoreSummaries: mockScoreSummaries,
+    contracts: mockContracts,
+    auditLogs: mockAuditLogs,
+    notifications: mockNotifications,
+    processConfigs: mockProcessConfigs,
+    loading: false,
+    error: null,
+  };
+};
+
+const initialState = getInitialState();
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      ...initialState,
 
       login: async (request) => {
         await new Promise((r) => setTimeout(r, 500));
@@ -369,19 +416,25 @@ export const useAppStore = create<AppState>()(
         const project = projects.find((p) => p.id === projectId);
         if (!project) return [];
         const projectBids = bids.filter((b) => b.projectId === projectId && b.isUnlocked);
-        return projectBids.map((bid) => {
+        const summaries = projectBids.map((bid) => {
           const bidScores = scores.filter((s) => s.bidId === bid.id);
+          let totalScore = 0;
           let technicalScore = 0;
           let businessScore = 0;
           let priceScore = 0;
           let technicalWeight = 0;
           let businessWeight = 0;
           let priceWeight = 0;
+
           project.scoringCriteria.forEach((criterion) => {
             const criterionScores = bidScores.filter((s) => s.criterionId === criterion.id);
             if (criterionScores.length > 0) {
               const avgScore = criterionScores.reduce((sum, s) => sum + s.score, 0) / criterionScores.length;
-              const weightedScore = (avgScore / criterion.maxScore) * 100 * criterion.weight;
+              const normalizedScore = (avgScore / criterion.maxScore) * 100;
+              const weightedScore = normalizedScore * criterion.weight;
+              
+              totalScore += weightedScore;
+
               if (criterion.category === 'technical') {
                 technicalScore += weightedScore;
                 technicalWeight += criterion.weight;
@@ -394,21 +447,26 @@ export const useAppStore = create<AppState>()(
               }
             }
           });
-          technicalScore = technicalWeight > 0 ? technicalScore / technicalWeight : 0;
-          businessScore = businessWeight > 0 ? businessScore / businessWeight : 0;
-          priceScore = priceWeight > 0 ? priceScore / priceWeight : 0;
-          const totalScore = technicalScore * 0.4 + businessScore * 0.3 + priceScore * 0.3;
+
           return {
             bidId: bid.id,
             supplierName: bid.supplierName,
             price: bid.price,
+            bidAmount: bid.price,
             technicalScore: Math.round(technicalScore * 10) / 10,
             businessScore: Math.round(businessScore * 10) / 10,
             priceScore: Math.round(priceScore * 10) / 10,
             totalScore: Math.round(totalScore * 10) / 10,
             rank: 0,
           };
-        }).sort((a, b) => b.totalScore - a.totalScore).map((s, index) => ({ ...s, rank: index + 1 }));
+        });
+
+        summaries.sort((a, b) => b.totalScore - a.totalScore);
+        summaries.forEach((s, index) => {
+          s.rank = index + 1;
+        });
+
+        return summaries;
       },
 
       publishResult: async (projectId, winnerBidId) => {
@@ -897,6 +955,15 @@ export const useAppStore = create<AppState>()(
       name: 'bidding-system-storage',
       partialize: (state) => ({
         currentUser: state.currentUser,
+        users: state.users,
+        projects: state.projects,
+        bids: state.bids,
+        scores: state.scores,
+        scoreSummaries: state.scoreSummaries,
+        contracts: state.contracts,
+        auditLogs: state.auditLogs,
+        notifications: state.notifications,
+        processConfigs: state.processConfigs,
       }),
     }
   )

@@ -11,10 +11,12 @@ export default function JudgeEvaluation() {
   const { projectId, bidId } = useParams();
   const navigate = useNavigate();
   const currentUser = useAppStore((state) => state.currentUser);
+  const getProjects = useAppStore((state) => state.getProjects);
   const getProjectById = useAppStore((state) => state.getProjectById);
   const getBidById = useAppStore((state) => state.getBidById);
   const getBids = useAppStore((state) => state.getBids);
   const getScores = useAppStore((state) => state.getScores);
+  const getScoreSummary = useAppStore((state) => state.getScoreSummary);
   const addScore = useAppStore((state) => state.addScore);
   const addAuditLog = useAppStore((state) => state.addAuditLog);
 
@@ -25,6 +27,11 @@ export default function JudgeEvaluation() {
   const [scores, setScores] = useState<Score[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
+  const evaluationProjects = useMemo(() => {
+    const allProjects = getProjects();
+    return allProjects.filter((p) => ['closed', 'evaluating', 'result'].includes(p.status));
+  }, [getProjects]);
+
   useEffect(() => {
     if (projectId) {
       const proj = getProjectById(parseInt(projectId));
@@ -34,14 +41,184 @@ export default function JudgeEvaluation() {
       const bidIds = projectBids.map((b) => b.id);
       const allScores = getScores({ judgeId: currentUser?.id });
       setScores(allScores.filter((s) => bidIds.includes(s.bidId)));
+    } else {
+      setProject(null);
+      setBids([]);
+      setScores([]);
     }
     if (bidId) {
       const b = getBidById(parseInt(bidId));
       setBid(b || null);
+    } else {
+      setBid(null);
     }
   }, [projectId, bidId, getProjectById, getBidById, getBids, getScores, currentUser]);
 
   const isScoringPage = !!bidId;
+  const isProjectListPage = !projectId;
+
+  if (isProjectListPage) {
+    const projectColumns: TableProps<Project>['columns'] = [
+      {
+        title: '项目名称',
+        dataIndex: 'title',
+        key: 'title',
+        render: (text: string, record) => (
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+              <FileText className="h-5 w-5 text-blue-500" />
+            </div>
+            <div>
+              <p className="font-medium text-gray-900">{text}</p>
+              <p className="text-xs text-gray-500">{record.code}</p>
+            </div>
+          </div>
+        ),
+      },
+      {
+        title: '采购方式',
+        dataIndex: 'type',
+        key: 'type',
+        width: 120,
+        render: (type: string) => (
+          <Tag color={type === 'public' ? 'blue' : type === 'invited' ? 'purple' : 'gold'}>
+            {getStatusText(type as any)}
+          </Tag>
+        ),
+      },
+      {
+        title: '项目预算',
+        dataIndex: 'budget',
+        key: 'budget',
+        width: 140,
+        render: (budget: number) => formatCurrency(budget),
+      },
+      {
+        title: '投标数',
+        key: 'bidCount',
+        width: 100,
+        render: (_, record) => {
+          const projectBids = getBids({ projectId: record.id });
+          return projectBids.length;
+        },
+      },
+      {
+        title: '状态',
+        dataIndex: 'status',
+        key: 'status',
+        width: 120,
+        render: (status: string) => (
+          <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium',
+            status === 'closed' ? 'bg-orange-100 text-orange-700' :
+            status === 'evaluating' ? 'bg-blue-100 text-blue-700' :
+            'bg-green-100 text-green-700'
+          )}>
+            {getStatusText(status as any)}
+          </span>
+        ),
+      },
+      {
+        title: '我的进度',
+        key: 'progress',
+        width: 150,
+        render: (_, record) => {
+          const projectBids = getBids({ projectId: record.id });
+          const totalCriteria = record.scoringCriteria?.length || 0;
+          const myScores = getScores({ judgeId: currentUser?.id });
+          const myBidScores = myScores.filter((s) => projectBids.some((b) => b.id === s.bidId));
+          const totalExpected = projectBids.length * totalCriteria;
+          const completed = myBidScores.length;
+          const percentage = totalExpected > 0 ? Math.round((completed / totalExpected) * 100) : 0;
+          return (
+            <div>
+              <div className="flex justify-between text-xs text-gray-500 mb-1">
+                <span>{completed}/{totalExpected} 项</span>
+                <span>{percentage}%</span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-1.5">
+                <div
+                  className={cn('h-1.5 rounded-full',
+                    percentage === 100 ? 'bg-green-500' : 'bg-blue-500'
+                  )}
+                  style={{ width: `${percentage}%` }}
+                />
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        title: '操作',
+        key: 'actions',
+        width: 120,
+        render: (_, record) => (
+          <Button
+            type="primary"
+            size="small"
+            onClick={() => navigate(`/evaluation/${record.id}`)}
+          >
+            进入评标
+          </Button>
+        ),
+      },
+    ];
+
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">评标工作台</h1>
+          <p className="mt-1 text-gray-500">
+            选择项目开始评标工作
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card className="shadow-sm border border-gray-100 rounded-2xl">
+            <p className="text-sm text-gray-500">待评标项目</p>
+            <p className="text-2xl font-bold text-orange-600 mt-1">
+              {evaluationProjects.filter((p) => p.status === 'closed').length}
+            </p>
+          </Card>
+          <Card className="shadow-sm border border-gray-100 rounded-2xl">
+            <p className="text-sm text-gray-500">评标中</p>
+            <p className="text-2xl font-bold text-blue-600 mt-1">
+              {evaluationProjects.filter((p) => p.status === 'evaluating').length}
+            </p>
+          </Card>
+          <Card className="shadow-sm border border-gray-100 rounded-2xl">
+            <p className="text-sm text-gray-500">已完成</p>
+            <p className="text-2xl font-bold text-green-600 mt-1">
+              {evaluationProjects.filter((p) => p.status === 'result').length}
+            </p>
+          </Card>
+          <Card className="shadow-sm border border-gray-100 rounded-2xl">
+            <p className="text-sm text-gray-500">项目总数</p>
+            <p className="text-2xl font-bold text-gray-900 mt-1">
+              {evaluationProjects.length}
+            </p>
+          </Card>
+        </div>
+
+        <div className="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <Shield className="h-5 w-5 text-blue-500" />
+            待评标项目列表
+          </h3>
+          <Table
+            columns={projectColumns}
+            dataSource={evaluationProjects}
+            rowKey="id"
+            pagination={{
+              pageSize: 10,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              showTotal: (total) => `共 ${total} 个项目`,
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (!project) {
     return (
@@ -57,8 +234,8 @@ export default function JudgeEvaluation() {
     );
   }
 
-  const getExistingScore = (bidId: number, category: string) => {
-    return scores.find((s) => s.bidId === bidId && s.category === category)?.score;
+  const getExistingScore = (bidId: number, criterionId: string) => {
+    return scores.find((s) => s.bidId === bidId && s.criterionId === criterionId)?.score;
   };
 
   const onFinish = async (values: any) => {
@@ -69,23 +246,21 @@ export default function JudgeEvaluation() {
       const scoreEntries = [];
 
       for (const criterion of project.scoringCriteria || []) {
-        const scoreValue = values[criterion.name];
+        const scoreValue = values[criterion.id];
         if (scoreValue !== undefined && scoreValue !== null) {
           scoreEntries.push({
-            projectId: project.id,
             bidId: bid.id,
             judgeId: currentUser.id,
-            judgeName: currentUser.name,
-            category: criterion.name,
+            criterionId: criterion.id,
+            category: criterion.category,
             score: scoreValue,
-            comment: values[`comment_${criterion.name}`] || '',
-            weight: criterion.weight,
+            comment: values[`comment_${criterion.id}`] || '',
           });
         }
       }
 
       for (const entry of scoreEntries) {
-        addScore(entry);
+        await addScore(entry);
       }
 
       addAuditLog({
@@ -292,13 +467,13 @@ export default function JudgeEvaluation() {
             layout="vertical"
             onFinish={onFinish}
             initialValues={Object.fromEntries(
-              (project.scoringCriteria || []).map((c) => [c.name, getExistingScore(bid.id, c.name)])
+              (project.scoringCriteria || []).map((c) => [c.id, getExistingScore(bid.id, c.id)])
             )}
           >
             <Card title="评分项" className="shadow-sm border border-gray-100 rounded-2xl mb-6">
               <div className="space-y-6">
                 {project.scoringCriteria?.map((criterion, index) => (
-                  <div key={index} className="p-4 rounded-xl border border-gray-100 bg-gray-50">
+                  <div key={criterion.id} className="p-4 rounded-xl border border-gray-100 bg-gray-50">
                     <div className="flex items-center justify-between mb-4">
                       <div>
                         <div className="flex items-center gap-2">
@@ -315,7 +490,7 @@ export default function JudgeEvaluation() {
                     <Row gutter={16}>
                       <Col span={8}>
                         <Form.Item
-                          name={criterion.name}
+                          name={criterion.id}
                           label="评分"
                           rules={[
                             { required: true, message: '请输入评分' },
@@ -334,7 +509,7 @@ export default function JudgeEvaluation() {
                       </Col>
                       <Col span={16}>
                         <Form.Item
-                          name={`comment_${criterion.name}`}
+                          name={`comment_${criterion.id}`}
                           label="评分说明（可选）"
                         >
                           <input
@@ -400,15 +575,18 @@ export default function JudgeEvaluation() {
               </div>
             ) : (
               <div className="space-y-3">
-                {existingScores.map((score, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-green-50">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-green-500" />
-                      <span className="text-sm">{score.category}</span>
+                {existingScores.map((score, index) => {
+                  const criterion = project.scoringCriteria?.find((c) => c.id === score.criterionId);
+                  return (
+                    <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-green-50">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-green-500" />
+                        <span className="text-sm">{criterion?.name || score.criterionId}</span>
+                      </div>
+                      <span className="font-semibold text-green-700">{score.score} 分</span>
                     </div>
-                    <span className="font-semibold text-green-700">{score.score} 分</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Card>

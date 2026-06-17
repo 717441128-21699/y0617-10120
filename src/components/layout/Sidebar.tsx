@@ -18,18 +18,18 @@ import { cn, getRoleText } from '../../utils';
 
 const menuConfig = {
   admin: [
-    { path: '/', icon: LayoutDashboard, label: '首页仪表盘' },
+    { path: '/dashboard', icon: LayoutDashboard, label: '首页仪表盘' },
     { path: '/projects', icon: FileText, label: '招标项目' },
     { path: '/bids', icon: Send, label: '投标管理' },
     { path: '/evaluation', icon: ClipboardList, label: '评标管理' },
     { path: '/results', icon: Award, label: '结果公示' },
     { path: '/contracts', icon: FileCheck, label: '合同管理' },
-    { path: '/audit', icon: ScrollText, label: '审计日志' },
+    { path: '/audit-log', icon: ScrollText, label: '审计日志' },
     { path: '/users', icon: Users, label: '用户管理' },
-    { path: '/config', icon: Settings, label: '流程配置' },
+    { path: '/process-config', icon: Settings, label: '流程配置' },
   ],
   buyer: [
-    { path: '/', icon: LayoutDashboard, label: '首页仪表盘' },
+    { path: '/dashboard', icon: LayoutDashboard, label: '首页仪表盘' },
     { path: '/projects', icon: FileText, label: '招标项目' },
     { path: '/bids', icon: Send, label: '投标查看' },
     { path: '/evaluation', icon: ClipboardList, label: '评标管理' },
@@ -37,14 +37,14 @@ const menuConfig = {
     { path: '/contracts', icon: FileCheck, label: '合同管理' },
   ],
   supplier: [
-    { path: '/', icon: LayoutDashboard, label: '首页仪表盘' },
+    { path: '/dashboard', icon: LayoutDashboard, label: '首页仪表盘' },
     { path: '/projects', icon: FileText, label: '招标项目' },
     { path: '/bids', icon: Send, label: '我的投标' },
     { path: '/results', icon: Award, label: '结果公示' },
     { path: '/contracts', icon: FileCheck, label: '我的合同' },
   ],
   judge: [
-    { path: '/', icon: LayoutDashboard, label: '首页仪表盘' },
+    { path: '/dashboard', icon: LayoutDashboard, label: '首页仪表盘' },
     { path: '/projects', icon: FileText, label: '招标项目' },
     { path: '/evaluation', icon: ClipboardList, label: '待评标项目' },
     { path: '/results', icon: Award, label: '结果公示' },

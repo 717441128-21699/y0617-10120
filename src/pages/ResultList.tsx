@@ -41,7 +41,7 @@ export default function ResultList() {
     const totalAmount = resultProjects.reduce((sum, p) => {
       const summary = getScoreSummary(p.id);
       const winner = summary[0];
-      return sum + (winner?.bidAmount || 0);
+      return sum + (winner?.price || 0);
     }, 0);
 
     return { total, publicCount, invitedCount, singleCount, totalAmount };
@@ -103,7 +103,7 @@ export default function ResultList() {
         const summary = getScoreSummary(record.id);
         const winner = summary[0];
         return winner ? (
-          <span className="font-semibold text-green-600">{formatCurrency(winner.bidAmount)}</span>
+          <span className="font-semibold text-green-600">{formatCurrency(winner.price)}</span>
         ) : '-';
       },
     },
@@ -114,7 +114,7 @@ export default function ResultList() {
         const summary = getScoreSummary(record.id);
         const winner = summary[0];
         if (!winner) return '-';
-        const savings = record.budget - winner.bidAmount;
+        const savings = record.budget - winner.price;
         return (
           <span className={cn(
             'font-medium',

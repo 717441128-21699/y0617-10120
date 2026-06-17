@@ -163,14 +163,19 @@ export default function ProjectDetail() {
   };
 
   const handlePublishResult = () => {
-    const winningBid = bids.find((b) => b.rank === 1);
+    const winnerSummary = scoreSummary.find((s) => s.rank === 1);
+    if (!winnerSummary) {
+      message.error('未找到中标供应商，请先完成评分');
+      return;
+    }
+    const winningBid = bids.find((b) => b.id === winnerSummary.bidId);
     if (!winningBid) {
-      message.error('未找到中标供应商');
+      message.error('未找到中标投标');
       return;
     }
     Modal.confirm({
       title: '发布结果',
-      content: `确定要发布项目"${project.title}"的中标结果吗？发布后将通知所有投标人。`,
+      content: `确定要发布项目"${project.title}"的中标结果吗？中标单位：${winnerSummary.supplierName}，中标金额：${formatCurrency(winnerSummary.price)}。发布后将通知所有投标人。`,
       onOk: () => {
         publishResult(project.id, winningBid.id);
         addAuditLog({
@@ -178,30 +183,32 @@ export default function ProjectDetail() {
           module: 'project',
           targetId: project.id,
           targetType: 'PROJECT',
-          details: `发布项目"${project.title}"的中标结果`,
+          details: `发布项目"${project.title}"的中标结果，中标单位：${winnerSummary.supplierName}`,
         });
         message.success('结果已发布');
         setProject(getProjectById(project.id) || null);
+        setBids(getBids({ projectId: project.id }));
+        setScoreSummary(getScoreSummary(project.id));
       },
     });
   };
 
   const handleCreateContract = () => {
-    const winningBid = bids.find((b) => b.rank === 1);
-    if (!winningBid) {
-      message.error('未找到中标供应商');
+    const winnerSummary = scoreSummary.find((s) => s.rank === 1);
+    if (!winnerSummary) {
+      message.error('未找到中标供应商，请先完成评分并发布结果');
       return;
     }
     Modal.confirm({
       title: '创建合同',
-      content: `确定为中标供应商"${winningBid.supplierName}"创建合同吗？`,
+      content: `确定为中标供应商"${winnerSummary.supplierName}"创建合同吗？合同金额：${formatCurrency(winnerSummary.price)}`,
       onOk: () => {
         createContract({
           projectId: project.id,
           projectTitle: project.title,
-          supplierId: winningBid.supplierId,
-          supplierName: winningBid.supplierName,
-          amount: winningBid.price,
+          supplierId: bids.find((b) => b.id === winnerSummary.bidId)?.supplierId || 0,
+          supplierName: winnerSummary.supplierName,
+          amount: winnerSummary.price,
           status: 'pending',
           milestones: [],
           payments: [],
@@ -213,7 +220,7 @@ export default function ProjectDetail() {
           module: 'contract',
           targetId: project.id,
           targetType: 'PROJECT',
-          details: `为项目"${project.title}"创建合同，供应商：${winningBid.supplierName}，金额：${formatCurrency(winningBid.price)}`,
+          details: `为项目"${project.title}"创建合同，供应商：${winnerSummary.supplierName}，金额：${formatCurrency(winnerSummary.price)}`,
         });
         message.success('合同已创建');
         setProject(getProjectById(project.id) || null);
@@ -283,7 +290,9 @@ export default function ProjectDetail() {
       title: '排名',
       dataIndex: 'rank',
       key: 'rank',
-      render: (rank: number) => {
+      render: (_, record) => {
+        const summary = scoreSummary.find((s) => s.bidId === record.id);
+        const rank = summary?.rank;
         if (!rank) return '-';
         if (rank === 1) return <span className="flex items-center gap-1 text-amber-600"><Award className="h-4 w-4" /> 第1名</span>;
         return `第${rank}名`;

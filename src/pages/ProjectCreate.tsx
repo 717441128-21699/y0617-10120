@@ -223,7 +223,7 @@ export default function ProjectCreate() {
                   placeholder="请输入项目预算"
                   size="large"
                   formatter={(value) => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                  parser={(value) => Number(value?.replace(/\¥\s?|(,*)/g, '') || 0) as number}
+                  parser={(value) => Number(value?.replace(/\¥\s?|(,*)/g, '') || 0) as any}
                 />
               </Form.Item>
             </Col>
@@ -254,7 +254,7 @@ export default function ProjectCreate() {
                   placeholder="请输入保证金金额"
                   size="large"
                   formatter={(value) => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                  parser={(value) => Number(value?.replace(/\¥\s?|(,*)/g, '') || 0) as number}
+                  parser={(value) => Number(value?.replace(/\¥\s?|(,*)/g, '') || 0) as any}
                 />
               </Form.Item>
             </Col>

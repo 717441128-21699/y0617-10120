@@ -53,7 +53,7 @@ export default function ContractDetail() {
   const totalMilestones = contract.milestones.length;
   const milestoneProgress = totalMilestones > 0 ? Math.round((completedMilestones / totalMilestones) * 100) : 0;
 
-  const handleAddMilestone = (values: any) => {
+  const handleAddMilestone = async (values: any) => {
     const newMilestone: Milestone = {
       id: Date.now().toString(),
       name: values.name,
@@ -62,7 +62,7 @@ export default function ContractDetail() {
       status: 'pending' as const,
     };
 
-    updateContract(contract.id, {
+    await updateContract(contract.id, {
       milestones: [...contract.milestones, newMilestone],
     });
 
@@ -80,7 +80,7 @@ export default function ContractDetail() {
     setContract(getContractById(contract.id) || null);
   };
 
-  const handleAddPayment = (values: any) => {
+  const handleAddPayment = async (values: any) => {
     const newPayment: Payment = {
       id: Date.now().toString(),
       name: values.name,
@@ -89,7 +89,7 @@ export default function ContractDetail() {
       status: 'pending' as const,
     };
 
-    updateContract(contract.id, {
+    await updateContract(contract.id, {
       payments: [...contract.payments, newPayment],
     });
 
@@ -111,11 +111,11 @@ export default function ContractDetail() {
     Modal.confirm({
       title: '确认完成里程碑',
       content: `确定完成里程碑"${milestone.name}"吗？`,
-      onOk: () => {
+      onOk: async () => {
         const updatedMilestones = contract.milestones.map((m) =>
           m.id === milestone.id ? { ...m, status: 'completed' as const, completedAt: new Date().toISOString() } : m
         );
-        updateContract(contract.id, { milestones: updatedMilestones });
+        await updateContract(contract.id, { milestones: updatedMilestones });
         addAuditLog({
           action: 'complete_milestone',
           module: 'contract',
@@ -133,11 +133,11 @@ export default function ContractDetail() {
     Modal.confirm({
       title: '确认付款',
       content: `确定支付"${payment.name}"的款项 ${formatCurrency(payment.amount)} 吗？`,
-      onOk: () => {
+      onOk: async () => {
         const updatedPayments = contract.payments.map((p) =>
           p.id === payment.id ? { ...p, status: 'completed' as const, paidAt: new Date().toISOString() } : p
         );
-        updateContract(contract.id, { payments: updatedPayments });
+        await updateContract(contract.id, { payments: updatedPayments });
         addAuditLog({
           action: 'complete_payment',
           module: 'contract',
@@ -419,7 +419,7 @@ export default function ContractDetail() {
               max={contract.amount - paidAmount}
               placeholder="请输入付款金额"
               formatter={(value) => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-              parser={(value) => Number(value?.replace(/\¥\s?|(,*)/g, '') || 0)}
+              parser={(value) => Number(value?.replace(/\¥\s?|(,*)/g, '') || 0) as any}
             />
           </Form.Item>
           <Form.Item

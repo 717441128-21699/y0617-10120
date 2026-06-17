@@ -39,6 +39,7 @@ interface AppState {
   processConfigs: ProcessConfig[];
   loading: boolean;
   error: string | null;
+  _hasHydrated: boolean;
 
   login: (request: LoginRequest) => Promise<{ success: boolean; message?: string }>;
   register: (request: RegisterRequest) => Promise<{ success: boolean; message?: string }>;
@@ -90,61 +91,21 @@ interface AppState {
   updateUserRole: (userId: number, role: User['role']) => Promise<User | undefined>;
 }
 
-const getInitialState = () => {
-  if (typeof window === 'undefined') {
-    return {
-      currentUser: null,
-      users: mockUsers,
-      projects: mockProjects,
-      bids: mockBids,
-      scores: mockScores,
-      scoreSummaries: mockScoreSummaries,
-      contracts: mockContracts,
-      auditLogs: mockAuditLogs,
-      notifications: mockNotifications,
-      processConfigs: mockProcessConfigs,
-      loading: false,
-      error: null,
-    };
-  }
-  const stored = localStorage.getItem('bidding-system-storage');
-  if (stored) {
-    try {
-      const parsed = JSON.parse(stored);
-      const state = parsed.state || {};
-      return {
-        currentUser: state.currentUser || null,
-        users: state.users || mockUsers,
-        projects: state.projects || mockProjects,
-        bids: state.bids || mockBids,
-        scores: state.scores || mockScores,
-        scoreSummaries: state.scoreSummaries || mockScoreSummaries,
-        contracts: state.contracts || mockContracts,
-        auditLogs: state.auditLogs || mockAuditLogs,
-        notifications: state.notifications || mockNotifications,
-        processConfigs: state.processConfigs || mockProcessConfigs,
-        loading: false,
-        error: null,
-      };
-    } catch (e) {
-      console.error('Failed to parse stored state', e);
-    }
-  }
-  return {
-    currentUser: null,
-    users: mockUsers,
-    projects: mockProjects,
-    bids: mockBids,
-    scores: mockScores,
-    scoreSummaries: mockScoreSummaries,
-    contracts: mockContracts,
-    auditLogs: mockAuditLogs,
-    notifications: mockNotifications,
-    processConfigs: mockProcessConfigs,
-    loading: false,
-    error: null,
-  };
-};
+const getInitialState = () => ({
+  currentUser: null,
+  users: mockUsers,
+  projects: mockProjects,
+  bids: mockBids,
+  scores: mockScores,
+  scoreSummaries: mockScoreSummaries,
+  contracts: mockContracts,
+  auditLogs: mockAuditLogs,
+  notifications: mockNotifications,
+  processConfigs: mockProcessConfigs,
+  loading: false,
+  error: null,
+  _hasHydrated: false,
+});
 
 const initialState = getInitialState();
 
@@ -965,6 +926,14 @@ export const useAppStore = create<AppState>()(
         notifications: state.notifications,
         processConfigs: state.processConfigs,
       }),
+      onRehydrateStorage: () => {
+        return (_state, error) => {
+          if (error) {
+            console.error('Zustand persist rehydration error:', error);
+          }
+          useAppStore.setState({ _hasHydrated: true });
+        };
+      },
     }
   )
 );

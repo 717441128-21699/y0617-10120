@@ -12,7 +12,7 @@ const { TextArea } = Input;
 const { Dragger } = AntUpload;
 
 export default function BidSubmit() {
-  const { projectId } = useParams();
+  const { id } = useParams();
   const navigate = useNavigate();
   const currentUser = useAppStore((state) => state.currentUser);
   const getProjectById = useAppStore((state) => state.getProjectById);
@@ -29,19 +29,19 @@ export default function BidSubmit() {
   const [isEncrypting, setIsEncrypting] = useState(false);
 
   useEffect(() => {
-    if (projectId) {
-      const proj = getProjectById(parseInt(projectId));
+    if (id) {
+      const proj = getProjectById(parseInt(id));
       setProject(proj || null);
 
       if (proj && currentUser?.role === 'supplier') {
-        const existingBid = getBids({ projectId: parseInt(projectId), supplierId: currentUser.id });
+        const existingBid = getBids({ projectId: parseInt(id), supplierId: currentUser.id });
         if (existingBid.length > 0) {
           message.info('您已提交过投标，可在投标列表中查看');
           navigate('/bids');
         }
       }
     }
-  }, [projectId, getProjectById, getBids, currentUser, navigate]);
+  }, [id, getProjectById, getBids, currentUser, navigate]);
 
   if (!project) {
     return (

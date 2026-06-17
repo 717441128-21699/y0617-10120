@@ -90,13 +90,13 @@ export default function App() {
                     } />
                     
                     <Route path="evaluation" element={
-                      <ProtectedRoute allowedRoles={["admin", "judge"]}>
+                      <ProtectedRoute allowedRoles={["admin", "buyer", "judge"]}>
                         <JudgeEvaluation />
                       </ProtectedRoute>
                     } />
 
                     <Route path="evaluation/:projectId" element={
-                      <ProtectedRoute allowedRoles={["admin", "judge"]}>
+                      <ProtectedRoute allowedRoles={["admin", "buyer", "judge"]}>
                         <JudgeEvaluation />
                       </ProtectedRoute>
                     } />

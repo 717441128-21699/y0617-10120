@@ -19,9 +19,10 @@ export default function Login() {
 
   useEffect(() => {
     if (currentUser) {
-      navigate('/');
+      const from = (location.state as { from?: Location })?.from?.pathname || '/dashboard';
+      navigate(from, { replace: true });
     }
-  }, [currentUser, navigate]);
+  }, [currentUser, navigate, location]);
 
   const from = (location.state as { from?: Location })?.from?.pathname || '/';
 

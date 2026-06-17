@@ -157,7 +157,7 @@ export default function JudgeEvaluation() {
             size="small"
             onClick={() => navigate(`/evaluation/${record.id}`)}
           >
-            进入评标
+            {currentUser?.role === 'buyer' ? '查看详情' : '进入评标'}
           </Button>
         ),
       },
@@ -330,6 +330,17 @@ export default function JudgeEvaluation() {
           const myScores = scores.filter((s) => s.bidId === record.id);
           const totalCriteria = project.scoringCriteria?.length || 0;
           const isComplete = myScores.length === totalCriteria && totalCriteria > 0;
+          const canScore = currentUser?.role === 'judge' || currentUser?.role === 'admin';
+
+          if (!canScore) {
+            const summary = getScoreSummary(project.id);
+            const bidSummary = summary.find((s) => s.bidId === record.id);
+            return bidSummary ? (
+              <span className="text-sm text-gray-500">总分：{bidSummary.totalScore}</span>
+            ) : (
+              <span className="text-sm text-gray-400">待评标</span>
+            );
+          }
 
           return (
             <Space>
